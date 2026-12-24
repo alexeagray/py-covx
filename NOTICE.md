@@ -1,16 +1,12 @@
 # Notices
 
-**Local review copy. Do not pass it on.** The licence below is proposed. It takes
-effect only when the owner releases this software.
-
 ## This package
 
 Copyright 2026 Alex Gray
 
-Proposed licence: Apache License, Version 2.0. The text is in `LICENSE`. It is
-meant to cover every file here, including those without a licence header
-(`reference/`, the package metadata and the documents), except where a section
-below names other terms.
+The Apache License, Version 2.0 (see `LICENSE`) covers the package, including
+the documentation, metadata, examples and reference files. The Set2 colour
+values also carry the ColorBrewer terms below.
 
 ## covXtreme
 
@@ -36,7 +32,8 @@ This product includes color specifications and designs developed by Cynthia Brew
 
 `src/py_covx/plots/style.py` holds the eight colour values of the Set2 scheme.
 Copyright (c) 2002 Cynthia Brewer, Mark Harrower, and The Pennsylvania State
-University. The terms are in `LICENSE-ColorBrewer.txt`.
+University. The terms identified by `LicenseRef-ColorBrewer` are in
+`LICENSE-ColorBrewer.txt`.
 
 ## Citation
 
