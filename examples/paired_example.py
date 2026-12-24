@@ -49,20 +49,23 @@ def main(folder: Path, *, plots: bool = False) -> None:
                  overwrite=True)
 
     ht = HTConditional.from_timeseries(
-        record["hs"], record["tp"], "directions", covariate=record["direction"], n_bins=4)
+        record["hs"], record["tp"], "directions", covariate=record["direction"], n_bins=4,
+        conditioning_label="Hs (m)", associated_label="Tp (s)")
     ht.fit_marginals(n_boot=5, n_cv_folds=4, seed=0).fit_ht(seed=0)
     contour = ht.contour([100.0], n_sml=4000, n_grd=30, seed=0)
     height, period = contour.lock_points[-1, 0]
     vertices = contour.contours[-1][0].shape[1]
     print(f"100-year height, median of the maximum: {level:.2f} m")
     print(f"Lock point: {height:.2f} m, {period:.2f} s. Contour: {vertices} vertices")
+    print("100-year lock points by direction sector")
+    print(ht.design_conditions([100.0]).round(2).to_string(index=False))
     assert np.isfinite([level, height, period]).all()
 
     if plots:
         import matplotlib
 
         matplotlib.use("Agg")
-        marginal.plot_return_values(n_mc=200)[0].savefig(folder / "marginal.png")
+        marginal.plot_return_values(n_mc=200, ylabel="Hs (m)")[0].savefig(folder / "marginal.png")
         ht.plot_contours_with_peaks().savefig(folder / "contour.png")
     print(f"Wrote {sorted(p.name for p in folder.rglob('*') if p.is_file())}")
 
