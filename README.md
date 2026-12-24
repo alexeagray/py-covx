@@ -20,10 +20,6 @@ direction sector or by month, and the wave period that goes with it.
 [Worked examples: examples/README.md](https://github.com/alexeagray/py-covx/blob/v0.1.1/examples/README.md) | [Limits](#scope-and-limits) |
 [Citation](#citation) | [Changelog](#changelog)
 
-Links to files are relative to the source folder. They work in a repository copy or
-an unpacked source distribution. On a page that shows only this text, look up the
-named file in the source distribution.
-
 ## Install
 
 You need Python 3.11 or newer. NumPy, SciPy, pandas and contourpy are installed
