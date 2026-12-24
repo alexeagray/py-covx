@@ -1,44 +1,55 @@
 # py-covx
 
-Penalised piecewise-constant (PPC) marginal extreme value models over one
+This library comprises Penalised Piecewise-Constant (PPC) marginal extreme value models over one
 covariate, the Heffernan-Tawn conditional model for one pair of variables, and
-the HTDns environmental contour. A Python port of parts of
+the HTDns environmental contour. This is a Python port of parts of
 [covXtreme](https://github.com/covXtreme/covXtreme).
 
-**Alpha release.**
+Use it to estimate, for example, the 100-year significant wave height by
+direction sector or by month, and the associated wave period.
+
+This is an alpha release. The distribution is named `py-covx` and the import name
+is `py_covx`.
 
 See [LICENSE](https://github.com/alexeagray/py-covx/blob/v0.1.1/LICENSE) for the Apache License, Version 2.0, and
 [NOTICE.md](https://github.com/alexeagray/py-covx/blob/v0.1.1/NOTICE.md) for covXtreme attribution and the
 [additional terms for the Set2 colours](https://github.com/alexeagray/py-covx/blob/v0.1.1/LICENSE-ColorBrewer.txt).
 
-The distribution is named `py-covx`. The import name is `py_covx`.
-
-Use it to estimate, for example, the 100-year significant wave height by
-direction sector or by month, and the wave period that goes with it.
-
 [Install](#install) | [Five-minute introduction](#five-minute-introduction) |
-[Worked examples: examples/README.md](https://github.com/alexeagray/py-covx/blob/v0.1.1/examples/README.md) | [Limits](#scope-and-limits) |
+[Worked examples](https://github.com/alexeagray/py-covx/blob/v0.1.1/examples/README.md) | [Limits](#scope-and-limits) |
 [Citation](#citation) | [Changelog](#changelog)
 
 ## Install
 
-You need Python 3.11 or newer. NumPy, SciPy, pandas and contourpy are installed
-with the package. Matplotlib and cycler are optional and only used for figures.
+Python 3.11 or later is required, as well as NumPy, SciPy, pandas and contourpy. Matplotlib and cycler are optional and only used for figures.
 
-In a fresh virtual environment, choose one of these PyPI installs:
+To add it to a [uv](https://docs.astral.sh/uv/) project, call:
+
+```bash
+uv add py-covx            # core only
+uv add "py-covx[plots]"   # core and figures
+```
+
+Or use pip in a virtual environment:
 
 ```bash
 python -m pip install py-covx            # core only
 python -m pip install "py-covx[plots]"   # core and figures
 ```
 
-Without the `plots` extra, a plot call raises `ModuleNotFoundError` and names
-the extra.
+Without the `plots` optional dependencies, a plot call raises `ModuleNotFoundError`.
 
 ## Five-minute introduction
 
-Save this as `quickstart.py` and run `python quickstart.py`. It needs only the
-core install, and it ran in about four seconds on an Apple silicon laptop.
+Save the code below as `quickstart.py` and run it with uv, which fetches py-covx
+into a temporary environment:
+
+```bash
+uv run --with py-covx quickstart.py
+```
+
+If you have already installed the package with pip, run `python quickstart.py`
+instead. The script needs only the core install, estimated wall time < 10s on Apple silicon.
 
 ```python
 import numpy as np
@@ -66,7 +77,7 @@ for sector in (None, "W", "E"):
     print(f"{sector or 'All'}: {q[0.5]:.1f} m (95% interval {q[0.025]:.1f} to {q[0.975]:.1f} m)")
 ```
 
-It prints:
+Returning:
 
 ```text
 699 peaks in 10.0 years
@@ -75,17 +86,18 @@ W: 9.0 m (95% interval 7.0 to 15.3 m)
 E: 7.8 m (95% interval 5.8 to 14.0 m)
 ```
 
-The first figure on each line is the median of the largest peak in 100 years.
-The west comes out higher than the east, as the invented data intended. The "All"
-value is higher than either because the largest storm can come from any sector.
-The 95% predictive intervals reflect both how much the largest peak varies from
-one century to another and how much the fitted parameters vary across bootstrap
-samples. They are not confidence intervals for the median.
-The intervals are wide because ten years of data say little about a 100-year event.
+This can be interpreted as the median of the largest peak in 100 years, with 95% predictive intervals, from all sectors (All), West (W) and East (E).
 
-To use your own data, replace `hs` and `direction` with pandas Series that share
-one `DatetimeIndex`. For a monthly model, pass `"months"` and leave out
-`covariate`. To write the return values and fitted parameters to CSV and JSON, add:
+The West returns higher extremes than the East, as the example data contains bigger storms
+from the West. The "All" value is highest, because the largest storm may come from any sector.
+
+The intervals are 95% predictive intervals, not confidence intervals for the
+median. They cover the variation in the largest peak from one period to another
+and the variation in the fitted parameters across bootstrap samples. In this example, they are wide,
+because ten years of data say little about a 100-year event.
+
+To run an analysis on your own data, replace `hs` and `direction` with pandas Series that share
+one `DatetimeIndex`. For a monthly model, pass `"months"` and omit `covariate`. To write the return values and fitted parameters to CSV and JSON, add:
 
 ```python
 from py_covx import save_outputs
@@ -100,20 +112,20 @@ sets out the units, conventions and defaults.
 ## Scope and limits
 
 - The marginal model takes one covariate: direction sectors or calendar months.
-  The conditional model takes one conditioning variable and one associated
-  variable.
+The conditional model takes one conditioning variable and one associated
+variable.
 - The `Exc` and `Hus` contour methods, Gumbel margins and more than one
-  associated variable are not ported.
+associated variable are not ported.
 - There is no command line, run engine or design tool.
 - Some defaults differ from covXtreme. See "Differences from MATLAB covXtreme" in
-  [examples/README.md](https://github.com/alexeagray/py-covx/blob/v0.1.1/examples/README.md#differences-from-matlab-covxtreme).
+[examples/README.md](https://github.com/alexeagray/py-covx/blob/v0.1.1/examples/README.md#differences-from-matlab-covxtreme).
 - Results depend on your data, thresholds and bins. Read "Engineering use" in
-  [examples/README.md](https://github.com/alexeagray/py-covx/blob/v0.1.1/examples/README.md#engineering-use) before you rely on one.
+[examples/README.md](https://github.com/alexeagray/py-covx/blob/v0.1.1/examples/README.md#engineering-use) before you rely on one.
 
 ### Reference results
 
-`reference/` holds the invented inputs, their generator, and the results of the
-source revision that this package was taken from. To repeat the comparison:
+`reference/` holds the synthetic inputs, their generator, and the results of the
+source revision that this package was built from. To repeat the comparison:
 
 ```bash
 python -I reference/harness.py run --inputs reference/inputs --out result.json
@@ -121,9 +133,9 @@ python -I reference/harness.py compare reference/expected.json result.json
 ```
 
 Expect a bit-for-bit match only with the dependency versions, processor type and
-operating system in `expected.json`, and one arithmetic thread. A match shows
-that the packaging changed nothing. It is not a check against MATLAB, and it does not show
-that a model suits a particular site.
+operating system in `expected.json`, and one arithmetic thread. A match
+indicates only that the packaging changed nothing. It does not indicate agreement
+with MATLAB, or whether a model is appropriate for a particular site.
 
 ## Citation
 
@@ -132,7 +144,7 @@ If you use the method, cite the covXtreme paper:
 > Towe, R., Ross, E., Randell, D. and Jonathan, P. (2024). covXtreme: MATLAB
 > software for non-stationary penalised piecewise constant marginal and
 > conditional extreme value models. *Environmental Modelling & Software*, 177,
-> 106035. <https://doi.org/10.1016/j.envsoft.2024.106035>
+> 106035. [https://doi.org/10.1016/j.envsoft.2024.106035](https://doi.org/10.1016/j.envsoft.2024.106035)
 
 For the conditional model, also cite Heffernan and Tawn (2004), listed in
 [NOTICE.md](https://github.com/alexeagray/py-covx/blob/v0.1.1/NOTICE.md). Give the py-covx version as well. This port is not a
@@ -141,7 +153,7 @@ product of the covXtreme authors or of Shell, and they do not endorse it.
 ## Acknowledgment
 
 This product includes color specifications and designs developed by Cynthia Brewer
-(http://colorbrewer.org/).
+([http://colorbrewer.org/](http://colorbrewer.org/)).
 
 ## Changelog
 
@@ -152,7 +164,7 @@ This product includes color specifications and designs developed by Cynthia Brew
 ### 0.1.0 (unreleased)
 
 - Marginal PPC models over direction sectors or months, with bootstrap return
-  values and CSV and JSON export.
+values and CSV and JSON export.
 - Heffernan-Tawn conditional model for one pair of variables, with HTDns contours.
 - Optional figures through the `plots` extra.
 - Worked examples for directional, seasonal and paired Hs-Tp extremes.
