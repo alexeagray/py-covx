@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Alex Gray
 # SPDX-License-Identifier: Apache-2.0
-"""Directional 100-year wave heights from an invented record with a known answer.
+"""Directional 100-year wave heights from an invented record with a known distribution.
 
     python directional_extremes.py [OUTPUT_FOLDER] [--plots]
 
@@ -42,7 +42,12 @@ def invented_record(years: int = 20, seed: int = 11) -> pd.DataFrame:
 
 
 def true_median_maximum(years: float, bins) -> float:
-    """Median of the largest peak in ``years`` under the generating model."""
+    """Reference median of the largest peak in ``years``.
+
+    A Poisson approximation: storms arrive at random at the long-run rate, so the
+    median is the height with log(2) expected exceedances. The generator places
+    exactly one storm every five days, which changes the result by under 0.001 m here.
+    """
     def expected_storms_above(h):
         tail = np.maximum(1 + SHAPE * (h - FLOOR) / SCALE[bins], 0) ** (-1 / SHAPE)
         return STORMS_PER_YEAR * years * np.sum(SHARE[bins] * tail)

@@ -101,8 +101,13 @@ The intervals are wide: ten years of data say little about a 100-year event.
 
 To use your own data, replace `hs` and `direction` with pandas Series that share
 one `DatetimeIndex`. For a monthly model, pass `"months"` and leave out
-`covariate`. `save_outputs(model, "results", bin_labels=model.bin_labels)` writes
-the return values and fitted parameters to CSV and JSON.
+`covariate`. To write the return values and fitted parameters to CSV and JSON, add:
+
+```python
+from py_covx import save_outputs
+
+save_outputs(model, "results", bin_labels=model.bin_labels)
+```
 
 The worked examples in [examples/README.md](examples/README.md) cover directional
 and seasonal extremes, then Hs with associated Tp and a contour. That page also
