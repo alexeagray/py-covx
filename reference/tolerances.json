@@ -1,0 +1,34 @@
+{
+ "purpose": "Limits for one alternate public dependency resolution. Informational. They never gate or waive the exact replay.",
+ "fixed": "Before the first alternate-resolution run, from the baseline sensitivity record below.",
+ "basis": {
+  "method": "harness.py run --perturb with an order-preserving relative change of 1e-12, -1e-12 and 1e-9 to every input height and period, on the pinned baseline.",
+  "largest_change_at_1e-12": {
+   "marginal parameters (relative)": 5.9e-06,
+   "return levels (relative)": 5.8e-07,
+   "conditional parameters and residuals (relative)": 1.0e-05
+  },
+  "largest_change_at_1e-9": {
+   "marginal parameters (relative)": 4.1e-04,
+   "conditional parameters (absolute)": 2.3e-04,
+   "conditional residuals and Laplace values (absolute)": 5.3e-03,
+   "contour vertices (relative)": 5.4e-04,
+   "lock points (relative)": 3.7e-05,
+   "kkt_residual (relative)": 5.0e+05
+  },
+  "reading": "Powell stops at xtol 1e-4, so fitted values move by more than rounding when the arithmetic changes. Solver traces such as kkt_residual are differences near zero and have no useful relative limit, so they are listed and not judged."
+ },
+ "rules": [
+  {"name": "api", "pattern": "^/api/", "atol": 0, "rtol": 0},
+  {"name": "library warnings", "pattern": "/warnings", "report_only": true},
+  {"name": "solver trace", "pattern": "/(final_diagnostics|cv_diagnostics|_rng_cv)(/|$)", "report_only": true},
+  {"name": "contours", "pattern": "/contours(/|$)", "atol": 0.01, "rtol": 0.01},
+  {"name": "lock points", "pattern": "/(lock_points|design)(/|$)", "atol": 1e-06, "rtol": 0.001},
+  {"name": "conditional fit and simulation", "pattern": "/(ht|simulation)(/|$)", "atol": 0.01, "rtol": 0.01},
+  {"name": "return levels", "pattern": "/(returns|method_by_label|conditioning)(/|$)", "atol": 1e-06, "rtol": 0.001},
+  {"name": "plaintext", "pattern": "/plaintext(/|$)", "atol": 1e-05, "rtol": 0.001},
+  {"name": "tail likelihood", "pattern": "/tail_nll(/|$)", "atol": 1e-06, "rtol": 1e-06},
+  {"name": "fitted marginals", "pattern": "/(xi|nu|psi|gamma_shape|gamma_scale|gamma_loc|x_xi|y_xi|fixed_threshold|mat_struct|_quarantined_final)(/|$)", "atol": 1e-05, "rtol": 0.001},
+  {"name": "inputs, bins, indices, masks, statuses and errors", "pattern": "", "atol": 0, "rtol": 0}
+ ]
+}

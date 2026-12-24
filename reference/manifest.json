@@ -1,0 +1,54 @@
+{
+ "baseline_commit": "cfcdd0b618524fedc5a2065cb6958ba91c37afe1",
+ "provenance": "Every input is drawn by harness.py from numpy.random.default_rng with the seeds below. No constant was fitted to, copied from or tuned against measured, hindcast, client or upstream example data. No confidential series was read.",
+ "generator": "harness.py generate",
+ "units": {
+  "hs": "m",
+  "tp": "s",
+  "direction": "degrees clockwise"
+ },
+ "cases": {
+  "single_bin": {
+   "input": "inputs/peaks.csv",
+   "seed": 101,
+   "peaks": 240,
+   "exposure_years": 20.0
+  },
+  "sparse and failures": {
+   "input": "inputs/peaks.csv",
+   "seed": 202,
+   "peaks_per_bin": [
+    120,
+    80,
+    4,
+    1,
+    0
+   ],
+   "exposure_years": 20.0
+  },
+  "directional, monthly and paired_ht": {
+   "input": "inputs/paired.csv",
+   "seed": 303,
+   "step": "12h",
+   "span": "2001-01-01 to 2008-12-31"
+  }
+ },
+ "analysis_seeds": {
+  "fit": 11,
+  "monte_carlo": 22,
+  "conditional_fit": 33,
+  "simulation": 44
+ },
+ "normalised_output": "summary.json metadata.timestamp_utc only. save_outputs writes the wall clock there. Everything else is compared exactly.",
+ "regenerate": {
+  "inputs": "python -I harness.py generate --out DIR",
+  "expected": "python -I harness.py run --inputs inputs --out r1.json, in the baseline environment"
+ },
+ "sha256": {
+  "expected.json": "f5122683ed0db9221b264fd20ce0604a779ed7934ea59a3a58292bf845362f77",
+  "harness.py": "2c1bb4cf46703b11b74c508a56be611be5f73a9fe74e482a6c521254f0ae7d89",
+  "inputs/paired.csv": "6e6f05187a02158b95d7728901814f0edca6a4431be1c86fffffd8f5fb84e506",
+  "inputs/peaks.csv": "cf90b56f21f7c649dfa2131507f6488f6ee7a4fc9712ac6e7e63c757dd50ed22",
+  "tolerances.json": "36e183af48c2a2b16c66801c5e1e26533a7d6d030f672ffd46cb8237cf494de5"
+ }
+}

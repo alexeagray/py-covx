@@ -1,0 +1,33 @@
+[project]
+name = "py-covx"
+version = "0.1.0.dev0+standalone.1"
+description = "Penalised piecewise-constant marginal and conditional extreme value models"
+readme = "README.md"
+requires-python = ">=3.11"
+# There is no "license" field: the licence is proposed and not yet granted.
+license-files = ["LICENSE", "LICENSE-ColorBrewer.txt", "NOTICE.md"]
+classifiers = ["Private :: Do Not Upload"]
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "pandas>=2.0",
+    "contourpy>=1.0.6",
+]
+
+[project.optional-dependencies]
+plots = [
+    "matplotlib>=3.6.1",  # 3.6.0 fails in fill_between, which the figures use
+    "cycler>=0.11",
+]
+
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/py_covx"]
+
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "src", "README.md", "LICENSE", "LICENSE-ColorBrewer.txt", "NOTICE.md", "examples", "reference",
+]
