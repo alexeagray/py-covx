@@ -1,6 +1,6 @@
 [project]
 name = "py-covx"
-version = "0.1.0"
+version = "0.1.1"
 description = "Covariate-dependent marginal extremes, Heffernan–Tawn conditional models and environmental contours"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -9,7 +9,6 @@ license = "Apache-2.0 AND LicenseRef-ColorBrewer"
 license-files = ["LICENSE", "LICENSE-ColorBrewer.txt", "NOTICE.md"]
 classifiers = [
     "Development Status :: 3 - Alpha",
-    "Private :: Do Not Upload",
 ]
 dependencies = [
     "numpy>=1.24",

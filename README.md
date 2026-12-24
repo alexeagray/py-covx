@@ -5,11 +5,11 @@ covariate, the Heffernan-Tawn conditional model for one pair of variables, and
 the HTDns environmental contour. A Python port of parts of
 [covXtreme](https://github.com/covXtreme/covXtreme).
 
-**Private alpha for local review. Do not upload.**
+**Alpha release.**
 
-See [LICENSE](LICENSE) for the Apache License, Version 2.0, and
-[NOTICE.md](NOTICE.md) for covXtreme attribution and the
-[additional terms for the Set2 colours](LICENSE-ColorBrewer.txt).
+See [LICENSE](https://github.com/alexeagray/py-covx/blob/v0.1.1/LICENSE) for the Apache License, Version 2.0, and
+[NOTICE.md](https://github.com/alexeagray/py-covx/blob/v0.1.1/NOTICE.md) for covXtreme attribution and the
+[additional terms for the Set2 colours](https://github.com/alexeagray/py-covx/blob/v0.1.1/LICENSE-ColorBrewer.txt).
 
 The distribution is named `py-covx`. The import name is `py_covx`.
 
@@ -17,7 +17,7 @@ Use it to estimate, for example, the 100-year significant wave height by
 direction sector or by month, and the wave period that goes with it.
 
 [Install](#install) | [Five-minute introduction](#five-minute-introduction) |
-[Worked examples: examples/README.md](examples/README.md) | [Limits](#scope-and-limits) |
+[Worked examples: examples/README.md](https://github.com/alexeagray/py-covx/blob/v0.1.1/examples/README.md) | [Limits](#scope-and-limits) |
 [Citation](#citation) | [Changelog](#changelog)
 
 Links to files are relative to the source folder. They work in a repository copy or
@@ -29,30 +29,15 @@ named file in the source distribution.
 You need Python 3.11 or newer. NumPy, SciPy, pandas and contourpy are installed
 with the package. Matplotlib and cycler are optional and only used for figures.
 
-The package is not published yet, so install it from a local copy of this
-repository. In the folder that holds `pyproject.toml`:
+In a fresh virtual environment, choose one of these PyPI installs:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-python -m pip install .            # core only
-python -m pip install ".[plots]"   # core and figures
+python -m pip install py-covx            # core only
+python -m pip install "py-covx[plots]"   # core and figures
 ```
 
-The build needs no Git, but pip downloads the pinned build backend and the
-dependencies from the package index. Without the `plots` extra, a plot call
-raises `ModuleNotFoundError` and names the extra.
-
-Start from a new environment. Another build of `py-covx` has the same import
-name, and one would replace the other.
-
-After a public release, and not before, the commands will be:
-
-```bash
-# Future commands. They do not work yet.
-python -m pip install py-covx
-python -m pip install "py-covx[plots]"
-```
+Without the `plots` extra, a plot call raises `ModuleNotFoundError` and names
+the extra.
 
 ## Five-minute introduction
 
@@ -112,7 +97,7 @@ from py_covx import save_outputs
 save_outputs(model, "results", bin_labels=model.bin_labels)
 ```
 
-The worked examples in [examples/README.md](examples/README.md) cover directional
+The worked examples in [examples/README.md](https://github.com/alexeagray/py-covx/blob/v0.1.1/examples/README.md) cover directional
 and seasonal extremes, then Hs with associated Tp and a contour. That page also
 sets out the units, conventions and defaults.
 
@@ -125,9 +110,9 @@ sets out the units, conventions and defaults.
   associated variable are not ported.
 - There is no command line, run engine or design tool.
 - Some defaults differ from covXtreme. See "Differences from MATLAB covXtreme" in
-  [examples/README.md](examples/README.md#differences-from-matlab-covxtreme).
+  [examples/README.md](https://github.com/alexeagray/py-covx/blob/v0.1.1/examples/README.md#differences-from-matlab-covxtreme).
 - Results depend on your data, thresholds and bins. Read "Engineering use" in
-  [examples/README.md](examples/README.md#engineering-use) before you rely on one.
+  [examples/README.md](https://github.com/alexeagray/py-covx/blob/v0.1.1/examples/README.md#engineering-use) before you rely on one.
 
 ### Reference results
 
@@ -154,7 +139,7 @@ If you use the method, cite the covXtreme paper:
 > 106035. <https://doi.org/10.1016/j.envsoft.2024.106035>
 
 For the conditional model, also cite Heffernan and Tawn (2004), listed in
-[NOTICE.md](NOTICE.md). Give the py-covx version as well. This port is not a
+[NOTICE.md](https://github.com/alexeagray/py-covx/blob/v0.1.1/NOTICE.md). Give the py-covx version as well. This port is not a
 product of the covXtreme authors or of Shell, and they do not endorse it.
 
 ## Acknowledgment
@@ -163,6 +148,10 @@ This product includes color specifications and designs developed by Cynthia Brew
 (http://colorbrewer.org/).
 
 ## Changelog
+
+### 0.1.1
+
+- First public PyPI release. The library and numerical reference are unchanged.
 
 ### 0.1.0 (unreleased)
 
