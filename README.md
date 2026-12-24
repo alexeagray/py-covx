@@ -5,9 +5,11 @@ covariate, the Heffernan-Tawn conditional model for one pair of variables, and
 the HTDns environmental contour. A Python port of parts of
 [covXtreme](https://github.com/covXtreme/covXtreme).
 
-**This is a local review copy. It is not published and no licence is granted
-yet.** The proposed licence is in [LICENSE](LICENSE). See [NOTICE.md](NOTICE.md) for
-covXtreme and the other notices.
+**Private alpha for local review. Do not upload.**
+
+See [LICENSE](LICENSE) for the Apache License, Version 2.0, and
+[NOTICE.md](NOTICE.md) for covXtreme attribution and the
+[additional terms for the Set2 colours](LICENSE-ColorBrewer.txt).
 
 The distribution is named `py-covx`. The import name is `py_covx`.
 
