@@ -4,7 +4,8 @@
 #
 # Modified work: a Python port of parts of covXtreme (Contour.m, HeffernanTawn.m, MarginalModel.m),
 # https://github.com/covXtreme/covXtreme, commit 016a69aefaf8aa92307a8a9ff7a014d0c357e464.
-# Changes: translated for the HTDns method only. New density evaluation.
+# Changes: translated for the HTDns method only. New density evaluation. Refuses fits
+# with failed replicates.
 # See NOTICE.md.
 """HTDns environmental contour from a fitted ``HTConditional`` model.
 
@@ -26,6 +27,7 @@ from typing import TYPE_CHECKING, Sequence
 
 import numpy as np
 
+from py_covx.ht._solver_config import require_ht_solve_ok
 from py_covx.ht.conditional import HTSimulation
 from py_covx.ht.margins import (
     _gamgp_inv_per_obs,
@@ -139,6 +141,11 @@ def _htdns_native(
     if raw is None or "Alp" not in raw:
         raise RuntimeError(
             "HTConditional.fit() must be called before htdns_contour(...)"
+        )
+    ht._require_solve_ok("compute a contour")
+    if not ht._marginals_unchanged(mrg_x, mrg_y):
+        raise ValueError(
+            "mrg_x and mrg_y are not the marginals of the conditional fit"
         )
 
     # n_sml is approximate — split across bins so we get ~n_sml total.
@@ -263,7 +270,13 @@ def _lock_points_native(
         Lock points ``[:, :, 0]`` = X (e.g. Hs), ``[:, :, 1]`` = Y
         (e.g. Tp). The last row is Omni. If ``return_sml``, the tuple
         ``(lvl_org, sml)`` instead.
+
+    Raises
+    ------
+    ValueError
+        If a robust-mode fit has a failed replicate.
     """
+    require_ht_solve_ok(ht_state, "compute lock points")
     return_periods = np.asarray(return_periods, dtype=float)
     n_lvl = return_periods.size
     n_bins = mrg_x.n_bins

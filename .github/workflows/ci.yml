@@ -56,3 +56,11 @@ jobs:
       - name: Test fresh installation outside checkout
         shell: bash
         run: bash .github/test_install.sh "${{ matrix.artifact }}" "${{ matrix.extra }}"
+      - name: Run the tests against the installed distribution
+        shell: bash
+        run: |
+          root="$PWD"
+          files=(dist/*."${{ matrix.artifact }}")
+          python -m pip install pytest "${files[0]}${{ matrix.extra }}"
+          cd "$(mktemp -d)"
+          python -I -m pytest -p no:cacheprovider "$root/tests"

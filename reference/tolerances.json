@@ -21,7 +21,7 @@
  "rules": [
   {"name": "api", "pattern": "^/api/", "atol": 0, "rtol": 0},
   {"name": "library warnings", "pattern": "/warnings", "report_only": true},
-  {"name": "solver trace", "pattern": "/(final_diagnostics|cv_diagnostics|_rng_cv)(/|$)", "report_only": true},
+  {"name": "solver trace", "pattern": "/(final_diagnostics|cv_diagnostics|_rng_cv|FitDiagnostics|CVDiagnostics|KKTResidual)(/|$)", "report_only": true},
   {"name": "contours", "pattern": "/contours(/|$)", "atol": 0.01, "rtol": 0.01},
   {"name": "lock points", "pattern": "/(lock_points|design)(/|$)", "atol": 1e-06, "rtol": 0.001},
   {"name": "conditional fit and simulation", "pattern": "/(ht|simulation)(/|$)", "atol": 0.01, "rtol": 0.01},

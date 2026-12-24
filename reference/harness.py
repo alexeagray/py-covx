@@ -1,7 +1,6 @@
 """Seeded replay harness for py-covx distributions (synthetic inputs only).
 
-The same file runs against the original baseline and against each installed
-artifact. It imports only the public root package, a few of its
+The same file writes the baseline and checks each installed artifact. It imports only the public root package, a few of its
 allowlisted modules, NumPy and pandas.
 
     python -I harness.py generate --out inputs/
@@ -352,7 +351,7 @@ def case_failures(inputs) -> dict:
 
 def case_paired_ht(inputs) -> dict:
     """Paired marginals, conditional fits, simulation, lock points and contours."""
-    from py_covx import HTConditional, htdns_contour, paired_marginals
+    from py_covx import HTConditional, HTSolverConfig, htdns_contour, paired_marginals
     from py_covx.ht._mat_io import ppc_to_mm_struct
 
     record = inputs["paired"]
@@ -375,8 +374,13 @@ def case_paired_ht(inputs) -> dict:
                                "shared_rows": bool(np.array_equal(x.bs_ind, y.bs_ind))}
     out["mat_struct"] = encode(ppc_to_mm_struct(
         x, x._covariate_at_peaks, response_label="Hs", covariate_label="Direction"))
+    legacy = {"scale_convention": "legacy_doubled",
+              "ht_solver_options": HTSolverConfig.legacy_v011()}
     for name, options in (("ridge", {"penalty_form": "ridge"}),
-                          ("nelder_mead", {"algo": "nelder-mead", "lam": 1.0})):
+                          ("nelder_mead", {"algo": "nelder-mead", "lam": 1.0}),
+                          ("nelder_mead_cv", {"algo": "nelder-mead"}),
+                          ("ridge_v011", {"penalty_form": "ridge", **legacy}),
+                          ("nelder_mead_v011", {"algo": "nelder-mead", "lam": 1.0, **legacy})):
         ht = HTConditional(x, y, **options).fit(seed=HT_SEED)
         result = htdns_contour(ht, x, y, return_periods=[100.0], n_sml=400, n_grd=20, seed=SIM_SEED)
         out[name] = {"ht": encode(ht._raw), "lock_points": encode(result.lock_points)}

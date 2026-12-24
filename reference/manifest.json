@@ -1,5 +1,6 @@
 {
  "baseline_commit": "cfcdd0b618524fedc5a2065cb6958ba91c37afe1",
+ "baseline_scope": "baseline_commit produced every case except api and paired_ht. Those two were regenerated, in the same environment, for the single-power likelihood and robust Newton-Raphson defaults that replaced the 0.1.1 conditional fit. The marginals inside paired_ht did not change, and its *_v011 entries equal the 0.1.1 results.",
  "provenance": "Every input is drawn by harness.py from numpy.random.default_rng with the seeds below. No constant was fitted to, copied from or tuned against measured, hindcast, client or upstream example data. No confidential series was read.",
  "generator": "harness.py generate",
  "units": {
@@ -45,10 +46,10 @@
   "expected": "python -I harness.py run --inputs inputs --out r1.json, in the baseline environment"
  },
  "sha256": {
-  "expected.json": "f5122683ed0db9221b264fd20ce0604a779ed7934ea59a3a58292bf845362f77",
-  "harness.py": "2c1bb4cf46703b11b74c508a56be611be5f73a9fe74e482a6c521254f0ae7d89",
+  "expected.json": "b4400183f0f299bc7947d6e596b39e5da0ad0a975b046cbf045ca8924aa6a19b",
+  "harness.py": "dde9b1f63ae5402f4b5283f79025ec6ca237b4a8dfc3df8d2f9f4b879c474c21",
   "inputs/paired.csv": "6e6f05187a02158b95d7728901814f0edca6a4431be1c86fffffd8f5fb84e506",
   "inputs/peaks.csv": "cf90b56f21f7c649dfa2131507f6488f6ee7a4fc9712ac6e7e63c757dd50ed22",
-  "tolerances.json": "36e183af48c2a2b16c66801c5e1e26533a7d6d030f672ffd46cb8237cf494de5"
+  "tolerances.json": "7d7125dd1bed1f86a35a804fdb85ebb69f9a99166397a657c26c2a0f51b415b6"
  }
 }

@@ -33,6 +33,7 @@ from py_covx.marginal import (
     PPCMarginal,
     decluster_peaks,
 )
+from py_covx.ht._solver_config import validate_ht_lambda_grid
 
 # Salt added to the Y-side NEP seed so the paired marginals draw
 # independent threshold-NEP sequences (covXtreme draws each marginal's
@@ -114,8 +115,11 @@ def paired_marginals(
         If either input lacks a ``DatetimeIndex``.
     ValueError
         If the two series indices differ, or if the post-fit ``bs_ind`` /
-        ``peaks_bin`` arrays fail to align (defensive cross-check).
+        ``peaks_bin`` arrays fail to align (defensive cross-check). Also if
+        ``lambda_grid`` is empty or holds a negative or non-finite value.
     """
+    if lambda_grid is not None:
+        lambda_grid = validate_ht_lambda_grid(lambda_grid)
     if not isinstance(x_series.index, pd.DatetimeIndex):
         raise TypeError("x_series must have a DatetimeIndex")
     if not isinstance(y_series.index, pd.DatetimeIndex):

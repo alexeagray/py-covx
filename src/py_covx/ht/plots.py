@@ -41,6 +41,7 @@ def _require_fit_ht(ht: "HTConditional") -> None:
         raise RuntimeError(
             "HTConditional must be fitted (call .fit_ht()) before plotting"
         )
+    ht._require_fitted()    # also rejects marginals changed since the fit
 
 
 def _require_marginals_fitted(ht: "HTConditional") -> None:
@@ -48,6 +49,7 @@ def _require_marginals_fitted(ht: "HTConditional") -> None:
         raise RuntimeError(
             "marginals must be fitted (call .fit_marginals()) before plotting"
         )
+    ht._require_marginals()
 
 
 # --------------------------------------------------------------------- Plot 1
@@ -343,6 +345,7 @@ def plot_contours_with_peaks(
 ):
     """HTDns contours overlaid on the actual paired peaks per sector."""
     _require_fit_ht(ht)
+    ht._require_solve_ok("plot contours")
     mrg_x, mrg_y = ht.mrg_x, ht.mrg_y
 
     if contour_result is None:
