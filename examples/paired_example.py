@@ -10,7 +10,7 @@ describe no real place.
 
 from __future__ import annotations
 
-import sys
+import argparse
 import tempfile
 import warnings
 from pathlib import Path
@@ -71,9 +71,18 @@ def main(folder: Path, *, plots: bool = False) -> None:
 
 
 if __name__ == "__main__":
-    arguments = [a for a in sys.argv[1:] if a != "--plots"]
+    parser = argparse.ArgumentParser(
+        description="Paired extremes on invented data", allow_abbrev=False)
+    parser.add_argument("folder", nargs="?", type=Path,
+                        help="output folder (default: a temporary folder removed on exit)")
+    parser.add_argument("--plots", action="store_true",
+                        help="also write marginal.png and contour.png")
+    args = parser.parse_args()
     with warnings.catch_warnings():
         # Trial steps of the optimiser outside the support give NaN by design.
         warnings.simplefilter("ignore", RuntimeWarning)
-        with tempfile.TemporaryDirectory() as scratch:
-            main(Path(arguments[0] if arguments else scratch), plots="--plots" in sys.argv)
+        if args.folder is None:
+            with tempfile.TemporaryDirectory() as scratch:
+                main(Path(scratch), plots=args.plots)
+        else:
+            main(args.folder, plots=args.plots)

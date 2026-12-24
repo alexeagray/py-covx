@@ -263,8 +263,9 @@ peaks and thresholds drawn from the whole range.
 The marginal model assumes that storm peaks are independent, that each bin has
 constant behaviour, and that the climate does not change over the record. All bins
 share one GP shape. Their scales are pulled towards a common value by a penalty
-chosen by cross-validation. By default only the slope of the conditional model
-(alpha) varies by bin.
+chosen by cross-validation. Of the conditional model parameters, only the slope
+(alpha) can vary by bin. It does so by default. Beta, mu and sigma are always
+constant across bins.
 
 `PPCMarginal` uses the `lbfgsb_feasible` solver by default. The paired functions
 `paired_marginals` and `HTConditional.fit_marginals` use `powell`. Pass

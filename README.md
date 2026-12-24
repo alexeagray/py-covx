@@ -97,7 +97,10 @@ E: 7.8 m (95% interval 5.8 to 14.0 m)
 The first figure on each line is the median of the largest peak in 100 years.
 The west comes out higher than the east, as the invented data intended. The "All"
 value is higher than either because the largest storm can come from any sector.
-The intervals are wide: ten years of data say little about a 100-year event.
+The 95% predictive intervals reflect both how much the largest peak varies from
+one century to another and how much the fitted parameters vary across bootstrap
+samples. They are not confidence intervals for the median.
+The intervals are wide because ten years of data say little about a 100-year event.
 
 To use your own data, replace `hs` and `direction` with pandas Series that share
 one `DatetimeIndex`. For a monthly model, pass `"months"` and leave out
