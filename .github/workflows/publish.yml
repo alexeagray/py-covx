@@ -17,22 +17,30 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
-          python-version: "3.x"
-      - name: Reject private releases
-        shell: python
+          python-version: "3.14"
+      - name: Validate release
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
         run: |
-          import tomllib
-
-          with open("pyproject.toml", "rb") as source:
-              project = tomllib.load(source)["project"]
-          if "Private :: Do Not Upload" in project.get("classifiers", []):
-              raise SystemExit("Refusing to publish a private package")
+          python -m pip install packaging
+          python .github/check_release.py release
       - name: Build and check distributions
         run: |
           mkdir dist
           python -m pip install build twine
           python -m build
+          python .github/check_release.py dist
           python -m twine check --strict dist/*.whl dist/*.tar.gz
+      - name: Test both distributions outside checkout
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+          MPLBACKEND: Agg
+        run: |
+          bash .github/test_install.sh whl
+          bash .github/test_install.sh tar.gz '[plots]'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: distributions

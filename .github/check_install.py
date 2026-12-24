@@ -4,10 +4,11 @@ import json
 import re
 import subprocess
 import sys
-from importlib import metadata, util
+from importlib import import_module, metadata, util
 from pathlib import Path
 
 import numpy as np
+
 import py_covx
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,12 +27,14 @@ def check_provider(plots):
     assert names == {"numpy", "pandas", "scipy", "contourpy", "matplotlib", "cycler"}, names
     if not plots:
         assert util.find_spec("matplotlib") is None and util.find_spec("cycler") is None
-        try:
-            from py_covx import plots as plot_module  # noqa: F401
-        except ModuleNotFoundError as exc:
-            assert exc.name in {"matplotlib", "cycler"} and "plots" in str(exc), exc
-        else:
-            raise AssertionError("Plot module loaded without the plots extra")
+        import_module("contourpy")
+        for module in ("py_covx.plots", "py_covx.ht.plots"):
+            try:
+                import_module(module)
+            except ModuleNotFoundError as exc:
+                assert exc.name in {"matplotlib", "cycler"} and "plots" in str(exc), exc
+            else:
+                raise AssertionError("Plot module loaded without the plots extra")
 
 
 def check_reference():
