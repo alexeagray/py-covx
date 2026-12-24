@@ -29,15 +29,34 @@ Public API
 - :class:`HTConditional` — H&T fit.
 - :func:`htdns_contour` — HTDns environmental contours from a fitted H&T.
 - :class:`HTSimulation`, :class:`HTDnsContourResult` — result dataclasses.
+- :class:`HTSolverConfig` — H&T solver options, including
+  ``HTSolverConfig.legacy_v011()``.
+- :class:`HTFitDiagnostic`, :class:`HTCVDiagnostic` — fit records.
+- ``HTScaleConvention``, ``SCALE_CONVENTIONS``, ``DEFAULT_SCALE_CONVENTION`` —
+  the likelihood scale options.
 """
+from py_covx.ht._solver_config import (
+    DEFAULT_SCALE_CONVENTION,
+    SCALE_CONVENTIONS,
+    HTCVDiagnostic,
+    HTFitDiagnostic,
+    HTScaleConvention,
+    HTSolverConfig,
+)
 from py_covx.ht.conditional import HTConditional, HTSimulation
 from py_covx.ht.contour import HTDnsContourResult, htdns_contour
 from py_covx.ht.paired import paired_marginals
 
 __all__ = [
+    "DEFAULT_SCALE_CONVENTION",
+    "HTCVDiagnostic",
     "HTConditional",
     "HTDnsContourResult",
+    "HTFitDiagnostic",
+    "HTScaleConvention",
     "HTSimulation",
+    "HTSolverConfig",
+    "SCALE_CONVENTIONS",
     "htdns_contour",
     "paired_marginals",
 ]

@@ -18,9 +18,15 @@ from py_covx._gp_solver import (
 )
 from py_covx.bins import Bins
 from py_covx.ht import (
+    DEFAULT_SCALE_CONVENTION,
+    SCALE_CONVENTIONS,
     HTConditional,
+    HTCVDiagnostic,
     HTDnsContourResult,
+    HTFitDiagnostic,
+    HTScaleConvention,
     HTSimulation,
+    HTSolverConfig,
     htdns_contour,
     paired_marginals,
 )
@@ -35,15 +41,21 @@ from py_covx.return_values import (
 __all__ = [
     "Bins",
     "DEFAULT_GP_SOLVER",
+    "DEFAULT_SCALE_CONVENTION",
     "GPSolveDiagnostic",
     "GPSolverConfig",
     "GPSolverName",
     "GPStartRecord",
+    "HTCVDiagnostic",
     "HTConditional",
     "HTDnsContourResult",
+    "HTFitDiagnostic",
+    "HTScaleConvention",
     "HTSimulation",
+    "HTSolverConfig",
     "NelderMeadConfig",
     "PPCMarginal",
+    "SCALE_CONVENTIONS",
     "covxtreme_peaks",
     "decluster_peaks",
     "htdns_contour",

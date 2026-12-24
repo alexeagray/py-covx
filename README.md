@@ -119,13 +119,19 @@ associated variable are not ported.
 - There is no command line, run engine or design tool.
 - Some defaults differ from covXtreme. See "Differences from MATLAB covXtreme" in
 [examples/README.md](https://github.com/alexeagray/py-covx/blob/v0.1.1/examples/README.md#differences-from-matlab-covxtreme).
+- Conditional fits from 0.1.1 have three known faults. Read "Conditional results from
+0.1.1" in [examples/README.md](https://github.com/alexeagray/py-covx/blob/main/examples/README.md#conditional-results-from-011) before you
+reuse them.
 - Results depend on your data, thresholds and bins. Read "Engineering use" in
 [examples/README.md](https://github.com/alexeagray/py-covx/blob/v0.1.1/examples/README.md#engineering-use) before you rely on one.
 
 ### Reference results
 
-`reference/` holds the synthetic inputs, their generator, and the results of the
-source revision that this package was built from. To repeat the comparison:
+`reference/` holds the synthetic inputs, their generator, and the expected results.
+The marginal results come from the source revision that this package was built from.
+The conditional results come from the current defaults. The source repository also holds
+the conditional results of 0.1.1, in `tests/data/v011_ht.json`; that file is not in the
+PyPI packages. To repeat the comparison:
 
 ```bash
 python -I reference/harness.py run --inputs reference/inputs --out result.json
@@ -134,7 +140,7 @@ python -I reference/harness.py compare reference/expected.json result.json
 
 Expect a bit-for-bit match only with the dependency versions, processor type and
 operating system in `expected.json`, and one arithmetic thread. A match
-indicates only that the packaging changed nothing. It does not indicate agreement
+indicates only that the code and its environment changed nothing. It does not indicate agreement
 with MATLAB, or whether a model is appropriate for a particular site.
 
 ## Citation
@@ -156,6 +162,33 @@ This product includes color specifications and designs developed by Cynthia Brew
 ([http://colorbrewer.org/](http://colorbrewer.org/)).
 
 ## Changelog
+
+### Unreleased
+
+- **Changed results:** the conditional likelihood now uses the scale
+`sigma * x**beta` throughout, matching the residuals, simulation and contours. 0.1.1
+used `sigma * x**(2*beta)` in Nelder-Mead fits, reported likelihoods and
+cross-validation. New option: `scale_convention`.
+- **Changed results:** Newton-Raphson for the conditional model now succeeds only at a
+stationary point. 0.1.1 could stop near its starting value and report success. New
+option: `ht_solver_options`, with `HTSolverConfig`.
+- Conditional fits that fail are withheld, and later calls raise `ValueError`. New
+properties on `HTConditional`: `solve_ok`, `final_ok`, `nll`, `pnll`, `fit_diagnostics`,
+`cv_diagnostics` and `replicate_failure_reasons`.
+- `fit`, `fit_ht` and `fit_marginals` now clear the earlier conditional results first, so
+nothing old remains if one of them raises. Results also stop being available when a
+marginal model is refitted directly.
+- **Changed results:** Nelder-Mead for the conditional model now respects parameter
+limits and restarts until it stops improving. 0.1.1 could stop far from the minimum
+when a parameter was at a limit. Its iteration limit now grows with the number of bins;
+set `nm_maxiter` in `HTSolverConfig` to change it.
+- Neither algorithm now accepts a conditional fit with beta = 1 when a different split
+between alpha and mu leads to a better fit.
+- Empty penalty grids and negative or non-finite penalties raise `ValueError` in the
+conditional fit and `paired_marginals`.
+- To repeat 0.1.1, pass `scale_convention="legacy_doubled"` and
+`ht_solver_options=HTSolverConfig.legacy_v011()`. Refit old studies; do not rescale
+their parameters.
 
 ### 0.1.1
 

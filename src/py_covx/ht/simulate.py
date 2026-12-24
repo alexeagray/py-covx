@@ -4,7 +4,8 @@
 #
 # Modified work: a Python port of parts of covXtreme (HeffernanTawn.m),
 # https://github.com/covXtreme/covXtreme, commit 016a69aefaf8aa92307a8a9ff7a014d0c357e464.
-# Changes: translated for two variables. The global residual pool is an option.
+# Changes: translated for two variables. The global residual pool is an option. Refuses
+# fits with failed replicates.
 # See NOTICE.md.
 """Importance-sampled simulation + residual/covariate resampling.
 
@@ -19,6 +20,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from py_covx.ht._solver_config import require_ht_solve_ok
 from py_covx.ht.margins import (
     _gamgp_inv_per_obs,
     _gamgp_inv_survivor_per_obs,
@@ -122,7 +124,13 @@ def simulate_is(
         ``A`` (n_total,), ``I`` (n_total,), ``W`` (n_total,),
         ``logfog`` (n_total, 2), ``StnMrg`` (n_total, 2), ``Unf`` (n_total, 2),
         ``Org`` (n_total, 2).
+
+    Raises
+    ------
+    ValueError
+        If a robust-mode fit has a failed replicate.
     """
+    require_ht_solve_ok(ht_state, "simulate")
     n_bins = mrg_x.n_bins
     n_boot = mrg_x.n_boot
     n_total = int(n_rls) * n_bins

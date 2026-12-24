@@ -4,7 +4,8 @@
 #
 # Modified work: a Python port of parts of covXtreme (HeffernanTawn.m),
 # https://github.com/covXtreme/covXtreme, commit 016a69aefaf8aa92307a8a9ff7a014d0c357e464.
-# Changes: translated class interface for two variables. New constructors and tables.
+# Changes: translated class interface for two variables. New constructors, tables and
+# fit diagnostics.
 # See NOTICE.md.
 """HTConditional: Heffernan-Tawn conditional extremes for paired PPCMarginals.
 
@@ -31,12 +32,13 @@ exactly as covXtreme's ``HeffernanTawn`` does. Downstream contour code
 from __future__ import annotations
 
 import weakref
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Literal, TYPE_CHECKING
+from typing import Any, Literal, TYPE_CHECKING
 
 import numpy as np
 
+from py_covx._gp_solver import validate_scalar_lambda
 from py_covx.bins import Bins
 from py_covx.marginal import (
     YEAR,
@@ -47,11 +49,29 @@ from py_covx.marginal import (
 )
 
 from py_covx.ht import _mat_io
+from py_covx.ht._solver_config import (
+    DEFAULT_SCALE_CONVENTION,
+    HTCVDiagnostic,
+    HTFitDiagnostic,
+    HTScaleConvention,
+    HTSolverConfig,
+    require_ht_solve_ok,
+    resolve_ht_solver_options,
+    validate_ht_lambda_grid,
+    validate_scale_convention,
+)
 
 if TYPE_CHECKING:
     import pandas as pd
 
     from py_covx.ht.contour import HTDnsContourResult
+
+# What the conditional fit and its predictions read from each marginal.
+# PPCMarginal.fit replaces the fitted arrays, so comparing them shows a refit.
+MARGINAL_STATE = (
+    "peaks", "peaks_bin", "bs_ind", "nep", "xi", "nu", "psi", "rate",
+    "gamma_shape", "gamma_scale", "gamma_loc",
+)
 
 
 @dataclass(frozen=True)
@@ -136,6 +156,29 @@ class HTConditional:
         MATLAB analogue ``fminsearch`` minimises the centred-penalty
         likelihood). covXtreme itself, run directly in MATLAB/Octave,
         always behaves like ``"ridge"``.
+    scale_convention
+        Scale in the likelihood that is reported, cross-validated and, with
+        ``algo="nelder-mead"``, minimised.
+
+        - ``"single_power"`` (default): ``σ x^β``, the scale that the
+          Newton-Raphson gradient, residuals, simulation and contours use.
+        - ``"legacy_doubled"``: ``σ x^(2β)``, as in py-covx 0.1.1 and the
+          MATLAB likelihood function.
+
+        Independent of ``penalty_form``.
+    ht_solver_options
+        :class:`~py_covx.HTSolverConfig`, a mapping of its fields, or None for
+        the robust defaults. Robust fits withhold any bootstrap replicate that
+        did not converge (``solve_ok``), and simulation, contours and design
+        conditions then raise ``ValueError``.
+
+    Notes
+    -----
+    py-covx 0.1.1 used the doubled scale in Nelder-Mead and in
+    cross-validation, and its Newton-Raphson could stop far from the minimum.
+    To repeat its results, pass ``scale_convention="legacy_doubled"`` and
+    ``ht_solver_options=HTSolverConfig.legacy_v011()``. To bring an old study
+    up to date, refit it: doubling a stored β does not convert it.
     """
 
     def __init__(
@@ -154,6 +197,8 @@ class HTConditional:
         lambda_grid: np.ndarray | None = None,
         cv_mode: Literal["once", "per_replicate"] = "once",
         cv_seed: int = 0,
+        scale_convention: HTScaleConvention = DEFAULT_SCALE_CONVENTION,
+        ht_solver_options: HTSolverConfig | Mapping[str, Any] | None = None,
         conditioning_label: str = "X",
         associated_label: str = "Y",
         _require_fitted_marginals: bool = True,
@@ -206,15 +251,28 @@ class HTConditional:
             )
         self.algo = algo
         self.penalty_form = penalty_form
-        self.lam = lam
+        self.lam = None if lam is None else validate_scalar_lambda(lam)
         self.lambda_grid = (
             np.asarray(lambda_grid, dtype=float) if lambda_grid is not None
             else None
         )
+        self._resolve_lambda_grid()    # reject an unusable grid now
         self.cv_mode = cv_mode
         self.cv_seed = int(cv_seed)
+        self.scale_convention = validate_scale_convention(scale_convention)
+        self.ht_solver_options = resolve_ht_solver_options(ht_solver_options)
 
-        # Filled by .fit()
+        self._marginals_incomplete = False   # True after a failed fit_marginals()
+        self._clear_fit()
+
+    # ------------------------------------------------------------------ helpers
+
+    def _clear_fit(self) -> None:
+        """Forget the conditional fit and everything computed from it.
+
+        Every fitting method calls this first, so a fit that raises leaves an
+        unfitted model and never the previous result.
+        """
         self._fitted = False
         self._alpha: np.ndarray | None = None
         self._beta: np.ndarray | None = None
@@ -224,8 +282,25 @@ class HTConditional:
         self._threshold: np.ndarray | None = None
         self._nep_per_replicate: np.ndarray | None = None
         self._raw: object | None = None    # raw fit-state dict from fit_native
+        self._last_contour: "HTDnsContourResult | None" = None
+        self._fitted_marginals: tuple[tuple[Any, ...], ...] = ()
 
-    # ------------------------------------------------------------------ helpers
+    @staticmethod
+    def _marginal_state(mrg: PPCMarginal) -> tuple[Any, ...]:
+        """The arrays of ``mrg`` that the conditional fit and predictions use."""
+        return tuple(getattr(mrg, name, None) for name in MARGINAL_STATE)
+
+    def _marginals_unchanged(
+        self, mrg_x: PPCMarginal | None = None, mrg_y: PPCMarginal | None = None,
+    ) -> bool:
+        """Whether the marginals still hold what the conditional fit used."""
+        now = (self._marginal_state(self.mrg_x if mrg_x is None else mrg_x),
+               self._marginal_state(self.mrg_y if mrg_y is None else mrg_y))
+        return all(
+            a is b or np.array_equal(a, b)
+            for then, side in zip(self._fitted_marginals, now)
+            for a, b in zip(then, side)
+        )
 
     @staticmethod
     def _validate_pair(
@@ -329,7 +404,12 @@ class HTConditional:
         """Fit the conditional extremes model.
 
         ``seed`` drives threshold sampling and bootstrap residual draws.
+        Clears the previous fit and ``last_contour`` first, so the model is
+        unfitted if this raises. Check ``solve_ok`` afterwards.
         """
+        self._clear_fit()
+        self._require_marginals()
+        self._validate_pair(self.mrg_x, self.mrg_y, require_fitted=True)
         return self._fit_native(seed=seed)
 
     def _fit_native(self, *, seed: int) -> "HTConditional":
@@ -342,15 +422,6 @@ class HTConditional:
                 "Gumbel branch, incl. its α >= 0 domain constraint — run "
                 "covXtreme directly in MATLAB/Octave if Gumbel is needed)"
             )
-
-        # Default λ-grid mirrors covXtreme: logspace(SmthLB, SmthUB, nSmth).
-        if self.lambda_grid is not None:
-            lambda_grid = np.asarray(self.lambda_grid, dtype=float)
-        else:
-            lb = float(self.cv.get("SmthLB", -4.0))
-            ub = float(self.cv.get("SmthUB", 4.0))
-            n_s = int(self.cv.get("nSmth", 10))
-            lambda_grid = np.logspace(lb, ub, n_s)
 
         n_cv = int(self.cv.get("nCV", 10))
         # covXtreme CVMth: 0 → "once" (CV on rep 1 only), 1 → "per_replicate".
@@ -370,10 +441,12 @@ class HTConditional:
             delta=fit.DEFAULT_DELTA,
             algo=self.algo,
             penalty_form=self.penalty_form,
-            lambda_grid=lambda_grid,
+            lambda_grid=self._resolve_lambda_grid(),
             n_cv_folds=n_cv,
             cv_mode=cv_mode,
             cv_seed=self.cv_seed,
+            scale_convention=self.scale_convention,
+            ht_solver_options=self.ht_solver_options,
         )
         self._alpha = result["Alp"]
         self._beta = result["Bet"]
@@ -383,15 +456,38 @@ class HTConditional:
         self._nep_per_replicate = result["NEP"]
         self._residuals = result["Rsd"]
         self._raw = result            # for downstream simulate/contour
+        self._fitted_marginals = (
+            self._marginal_state(self.mrg_x), self._marginal_state(self.mrg_y))
         self._fitted = True
         return self
 
+    def _resolve_lambda_grid(self) -> np.ndarray:
+        """The validated λ-grid; covXtreme's logspace(SmthLB, SmthUB, nSmth) if unset."""
+        grid = self.lambda_grid
+        if grid is None:
+            grid = np.logspace(float(self.cv.get("SmthLB", -4.0)),
+                               float(self.cv.get("SmthUB", 4.0)),
+                               int(self.cv.get("nSmth", 10)))
+        return validate_ht_lambda_grid(grid)
+
     # --------------------------------------------------------------- accessors
 
+    def _require_marginals(self) -> None:
+        if self._marginals_incomplete:
+            raise RuntimeError(
+                "the last .fit_marginals() call failed, so the two marginals may "
+                "not belong together; call .fit_marginals() again"
+            )
+
     def _require_fitted(self) -> None:
+        self._require_marginals()
         if not self._fitted:
             raise RuntimeError(
                 "HTConditional has not been fitted; call .fit() first"
+            )
+        if not self._marginals_unchanged():
+            raise RuntimeError(
+                "the marginals changed after the conditional fit; call .fit() again"
             )
 
     @property
@@ -435,6 +531,52 @@ class HTConditional:
         self._require_fitted()
         assert self._nep_per_replicate is not None
         return self._nep_per_replicate
+
+    @property
+    def solve_ok(self) -> np.ndarray:
+        """Replicates whose final fit and penalty selection were accepted."""
+        return self._record("SolveOk")
+
+    @property
+    def final_ok(self) -> np.ndarray:
+        """Replicates whose final fit was accepted, whatever the selection."""
+        return self._record("FinalOk")
+
+    @property
+    def nll(self) -> np.ndarray:
+        """Unpenalised negative log-likelihood per replicate."""
+        return self._record("NLL")
+
+    @property
+    def pnll(self) -> np.ndarray:
+        """Negative log-likelihood plus the centred penalty per replicate."""
+        return self._record("PNLL")
+
+    @property
+    def fit_diagnostics(self) -> list[HTFitDiagnostic]:
+        """One :class:`~py_covx.HTFitDiagnostic` per replicate."""
+        return self._record("FitDiagnostics")
+
+    @property
+    def cv_diagnostics(self) -> list[HTCVDiagnostic | None]:
+        """One :class:`~py_covx.HTCVDiagnostic` per replicate, None if ``lam`` was fixed."""
+        return self._record("CVDiagnostics")
+
+    @property
+    def replicate_failure_reasons(self) -> list[tuple[str, ...]]:
+        """Reasons per replicate; empty for an accepted one."""
+        return self._record("ReplicateFailureReasons")
+
+    def _record(self, key: str) -> Any:
+        self._require_fitted()
+        assert self._raw is not None
+        return self._raw[key]
+
+    def _require_solve_ok(self, action: str) -> None:
+        """Raise before ``action`` if a robust fit has a failed replicate."""
+        self._require_fitted()
+        assert self._raw is not None
+        require_ht_solve_ok(self._raw, action)
 
     @property
     def n_boot(self) -> int:
@@ -500,6 +642,8 @@ class HTConditional:
         lambda_grid: np.ndarray | None = None,
         cv_mode: Literal["once", "per_replicate"] = "once",
         cv_seed: int = 0,
+        scale_convention: HTScaleConvention = DEFAULT_SCALE_CONVENTION,
+        ht_solver_options: HTSolverConfig | Mapping[str, Any] | None = None,
         conditioning_label: str = "Hs",
         associated_label: str = "Tp",
     ) -> "HTConditional":
@@ -530,6 +674,9 @@ class HTConditional:
             Peaks are picked on the **conditioning** variable only;
             the associated value is read at the same timestamps.
         ht_nep, non_stationary, sample_local_resid, margin_type, cv
+            See :class:`HTConditional` (forwarded verbatim).
+        algo, penalty_form, lam, lambda_grid, cv_mode, cv_seed, \
+        scale_convention, ht_solver_options
             See :class:`HTConditional` (forwarded verbatim).
         conditioning_label, associated_label
             Used by the design-conditions table and plot titles
@@ -623,6 +770,8 @@ class HTConditional:
             lambda_grid=lambda_grid,
             cv_mode=cv_mode,
             cv_seed=cv_seed,
+            scale_convention=scale_convention,
+            ht_solver_options=ht_solver_options,
             conditioning_label=conditioning_label,
             associated_label=associated_label,
             _require_fitted_marginals=False,
@@ -631,7 +780,6 @@ class HTConditional:
         instance._source_conditioning = conditioning
         instance._source_associated = associated
         instance._source_covariate = covariate
-        instance._last_contour: "HTDnsContourResult | None" = None
         return instance
 
     # ------------------------------------------------- two-stage fit
@@ -657,34 +805,50 @@ class HTConditional:
         NEP sequences (see ``py_covx.ht.paired.NEP_SEED_SALT``). Defaults
         explicitly to ``gp_solver="powell"`` for legacy parity while
         supporting optional forwarding.
+
+        Clears the conditional fit and ``last_contour`` first; call
+        :meth:`fit_ht` afterwards. If a marginal fit raises after it has changed
+        either marginal, the model stays unusable until this method succeeds.
         """
         from py_covx._gp_solver import validate_solver_and_options
         from py_covx.ht.paired import NEP_SEED_SALT
 
+        self._clear_fit()
         solver_name, _, resolved_opts = validate_solver_and_options(
             gp_solver, gp_solver_options
         )
+        if lambda_grid is not None:
+            lambda_grid = validate_ht_lambda_grid(lambda_grid)
         fit_kwargs = dict(
             nep_range=nep_range, n_boot=n_boot, n_cv_folds=n_cv_folds,
             lambda_grid=lambda_grid, cv_mode=cv_mode, seed=seed,
             gp_solver=solver_name, gp_solver_options=resolved_opts,
         )
-        self.mrg_x.fit(**fit_kwargs)
-        self.mrg_y.fit(**fit_kwargs, nep_seed=seed + NEP_SEED_SALT)
-        if not np.array_equal(self.mrg_x.bs_ind, self.mrg_y.bs_ind):
-            raise RuntimeError(
-                "post-fit bs_ind mismatch between paired marginals — "
-                "internal invariant broken"
-            )
+        def arrays() -> tuple[Any, ...]:
+            return self._marginal_state(self.mrg_x) + self._marginal_state(self.mrg_y)
+
+        before = arrays()
+        try:
+            self.mrg_x.fit(**fit_kwargs)
+            self.mrg_y.fit(**fit_kwargs, nep_seed=seed + NEP_SEED_SALT)
+            if not np.array_equal(self.mrg_x.bs_ind, self.mrg_y.bs_ind):
+                raise RuntimeError(
+                    "post-fit bs_ind mismatch between paired marginals — "
+                    "internal invariant broken"
+                )
+        except BaseException:
+            # Options that a marginal rejects before it starts leave both as they were.
+            if any(old is not new for old, new in zip(before, arrays())):
+                self._marginals_incomplete = True
+            raise
         # Wire up the paired-with cross-references.
         self.mrg_x._paired_with = weakref.ref(self.mrg_y)
         self.mrg_y._paired_with = weakref.ref(self.mrg_x)
+        self._marginals_incomplete = False
         return self
 
     def fit_ht(self, *, seed: int = 1) -> "HTConditional":
         """Fit the H&T conditional model. Alias for :meth:`fit`."""
-        # Validate the marginals are fitted now (deferred from __init__).
-        self._validate_pair(self.mrg_x, self.mrg_y, require_fitted=True)
         return self.fit(seed=seed)
 
     # ------------------------------------------------- contour
@@ -717,8 +881,10 @@ class HTConditional:
 
     @property
     def last_contour(self) -> "HTDnsContourResult | None":
-        """The most recent :meth:`contour` result, or None."""
-        return getattr(self, "_last_contour", None)
+        """The most recent :meth:`contour` result for the current fit, or None."""
+        if not self._marginals_unchanged():
+            return None
+        return self._last_contour
 
     # ====================================================================
     # Design conditions — the headline deliverable
@@ -769,7 +935,7 @@ class HTConditional:
         """
         import pandas as pd
 
-        self._require_fitted()
+        self._require_solve_ok("compute design conditions")
         rtr = np.asarray(return_periods, dtype=float).ravel()
         cached = self.last_contour
         needs_compute = (
@@ -846,6 +1012,7 @@ class HTConditional:
             ht.associated_value(return_period=100.0, bin="W")
             # → (Hs, Tp) lock point of the W sector
         """
+        self._require_solve_ok("compute an associated value")
         if bin is None:
             sector = "Omni"
         elif isinstance(bin, str):
@@ -881,6 +1048,7 @@ class HTConditional:
         only want the conditioning RV (e.g. ``Hs_100yr``) and don't need
         the joint contour.
         """
+        self._require_marginals()
         if bin is None:
             spec = None
         elif isinstance(bin, str):

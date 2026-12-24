@@ -184,21 +184,21 @@ The record uses seed 7; the fits, return values and contour use seed 0.
 ```text
 355 storm peaks
 100-year height, median of the maximum: 8.50 m
-Lock point: 8.50 m, 10.70 s. Contour: 66 vertices
+Lock point: 8.50 m, 10.67 s. Contour: 82 vertices
 100-year lock points by direction sector
 sector  return_period  Hs (m)  Tp (s)  n_peaks
-  0deg          100.0    8.31   10.62       37
- 90deg          100.0    8.08   10.60       17
-180deg          100.0    8.08   10.51      127
-270deg          100.0    8.43   10.61      174
-  Omni          100.0    8.50   10.70      355
+  0deg          100.0    8.31   10.63       37
+ 90deg          100.0    8.08   10.68       17
+180deg          100.0    8.08   10.47      127
+270deg          100.0    8.43   10.60      174
+  Omni          100.0    8.50   10.67      355
 ```
 
-The omnidirectional 100-year Hs is 8.50 m. The associated Tp is 10.70 s, the
+The omnidirectional 100-year Hs is 8.50 m. The associated Tp is 10.67 s, the
 median period in the storms that produce the 100-year maximum Hs. It is not the
 100-year Tp. The formula that made the data gives a median of 10.59 s for Hs of
 exactly 8.50 m. The two numbers measure different things and should not be used to
-score the model: the simulated 10.70 s covers a range of maximum heights and
+score the model: the simulated 10.67 s covers a range of maximum heights and
 several bootstrap fits.
 
 The sector Hs values run from 8.08 m to 8.43 m. With equal severity per storm, a
@@ -219,19 +219,19 @@ state falling outside it is not set to 1/100 per year.
 
 The contours are rough because this script is built for speed. It uses 5 bootstrap
 fits, 4,000 simulated points and a 30 by 30 grid, against defaults of 100,
-1,000,000 and 50 by 50. In the 180-degree panel the lock point sits just outside the
-line, and the 90-degree contour breaks into pieces. Both are signs to increase the
-settings. With `ht` built as in the script:
+1,000,000 and 50 by 50. In the 90-degree and 180-degree panels the lock point sits
+outside the line, and several contours break into pieces. Both are signs to increase
+the settings. With `ht` built as in the script:
 
 ```python
 ht.fit_marginals(n_boot=100, seed=0).fit_ht(seed=0)
 contour = ht.contour([100.0], n_sml=200_000, n_grd=50, seed=0)
 ```
 
-This gave an omnidirectional lock point of 8.83 m and 10.91 s, against 8.50 m and
-10.70 s from the quick settings. With the five-fit model, the larger contour
-settings took about six seconds and moved the largest Hs on the omnidirectional
-contour from 8.61 m to 8.69 m. The lock points did not move. They come from a separate simulation of 10,000 draws per
+This gave an omnidirectional lock point of 8.83 m and 10.84 s, against 8.50 m and
+10.67 s from the quick settings. With the five-fit model, the larger contour
+settings took about seven seconds and moved the largest Hs on the omnidirectional
+contour from 8.61 m to 8.56 m. The lock points did not move. They come from a separate simulation of 10,000 draws per
 sector whose seed is fixed, so changing `n_sml` or the contour `seed` tells you
 nothing about their uncertainty. Refit with other seeds and more bootstrap fits to
 judge that.
@@ -247,6 +247,8 @@ judge that.
 | Cross-validation folds, `n_cv_folds` | 10 | 10, 10 and 4 |
 | Simulated maxima per fit, `n_mc` | 10,000 | 10,000; 1,000 in the paired script |
 | Conditional threshold range, `ht_nep` | 0.70 to 0.85 | default |
+| Conditional likelihood scale, `scale_convention` | `"single_power"` | default |
+| Conditional solver options, `ht_solver_options` | `HTSolverConfig()` | default |
 | Fit seed, `seed` | 1 | 0 |
 | Return value seed, `seed` | none, so results vary from run to run | 0 |
 
@@ -273,6 +275,100 @@ constant across bins.
 default solver, one failed bootstrap fit makes the return values NaN. Check
 `model.solve_ok` if that happens. `powell` does not withhold results in this way.
 
+### Conditional fit
+
+`HTConditional` fits with Newton-Raphson and chooses the alpha penalty by
+cross-validation. A fit counts as converged only if the gradient of its likelihood is
+close to zero, allowing for parameters held at a limit. If any bootstrap fit fails,
+or any cross-validation fit that took part in choosing the penalty, its parameters
+are NaN, and `simulate`, `contour`, `design_conditions` and `associated_value` raise
+`ValueError` with the reasons. To see what happened:
+
+```python
+print(ht.solve_ok)                   # one flag per bootstrap fit
+print(ht.replicate_failure_reasons)  # such as ('cv_failed_other',)
+print(ht.fit_diagnostics[0])         # likelihood, gradient, iterations, limits reached
+```
+
+With Newton-Raphson, failures usually mean too few peaks above the conditional threshold.
+Try fewer bins or a lower `ht_nep` range first. With Nelder-Mead, a fit may instead have
+run out of iterations; see `nm_maxiter` below.
+`HTSolverConfig(cv_require_success=False)` accepts a penalty chosen from
+cross-validation fits that did not converge. It still counts them in
+`ht.cv_diagnostics`, and it still checks the final fits.
+
+A result belongs to the marginal fits it was made from. If you call `fit_marginals`
+again, refit a marginal model yourself, or a refit raises an error, the earlier
+parameters, contour and tables are no longer available. Call `fit_ht` again.
+
+`algo="nelder-mead"` minimises the same likelihood without gradients. It restarts until
+new starts bring no improvement, so it takes much longer, above all with
+cross-validation. Its `fit_diagnostics[i].kkt_residual` is for information only: it can
+be large in a good fit that stops just short of a limit.
+
+Each Nelder-Mead run may take `max(5000, 20 * n**3)` iterations, where `n` is the number
+of bins plus three. That was enough for every fit we tried with up to 12 bins. A final fit
+that runs out reports `maxiter_exceeded`. A cross-validation fit that runs out is only
+counted, in `ht.cv_diagnostics`, and one is enough to withhold the result as
+`cv_failed_other` or `cv_failed_selected`. Newton-Raphson needs far fewer steps, so use it
+for many bins, or raise the limit:
+
+```python
+from py_covx import HTSolverConfig
+
+options = HTSolverConfig(nm_maxiter=200_000)  # pass as ht_solver_options=options
+```
+
+Look at `fit_diagnostics[i].at_bounds`. When beta is 1, its upper limit, the data give
+only the sum of alpha and mu, so do not interpret either on its own. The fitted curve and
+the results computed from it do not depend on how the sum is split. Before either
+algorithm accepts a fit there, it checks whether another split allows a better fit with
+a lower beta. With `penalty_form="ridge"` there can still be two separate minima.
+
+The function underneath, `py_covx.ht.fit.fit_native`, has the same
+`scale_convention` and solver options but other defaults: Nelder-Mead with no
+penalty (`lam=0.0`). It also takes `delta`, the shape of the residual distribution.
+Newton-Raphson needs `delta` above 1, and `HTConditional` always uses 2 (Gaussian).
+
+### Conditional results from 0.1.1
+
+Version 0.1.1 has three faults in the conditional fit. They affect alpha, beta, mu,
+sigma and everything computed from them: associated values, lock points and contours.
+They do not affect the marginal model.
+
+- The likelihood used the scale `sigma * x**(2*beta)`, while the residuals, the
+  simulation and the contours used `sigma * x**beta`. This moved every Nelder-Mead
+  fit. For Newton-Raphson it changed the reported likelihood and the
+  cross-validation scores, and so possibly the chosen penalty.
+- Newton-Raphson, the default, stopped when its step was small. The steps were
+  damped, so it could report success next to its starting value of beta = 0. In one
+  synthetic test it stopped at beta = 0.003 where the best fit has beta = 0.45.
+- Nelder-Mead could also report success far from the best fit when alpha or beta was at
+  its limit.
+
+To update a study, fit it again from the source data and compare. Do not double a
+stored beta: that is not the fit the new likelihood gives unless mu is zero and beta
+is inside its limits. Do not replace published 0.1.1 values without saying so.
+
+To repeat 0.1.1 results, ask for both old behaviours. With `mrg_x` and `mrg_y` from
+`paired_marginals`:
+
+```python
+from py_covx import HTConditional, HTSolverConfig
+
+old = HTConditional(
+    mrg_x, mrg_y,
+    scale_convention="legacy_doubled",
+    ht_solver_options=HTSolverConfig.legacy_v011(),
+).fit()
+```
+
+`HTConditional.from_timeseries` takes the same two options. Add
+`algo="nelder-mead"` for the old Nelder-Mead fit, or `penalty_form="ridge"` for the
+combination closest to the MATLAB Newton-Raphson code. `penalty_form` and
+`scale_convention` are independent. In this mode failed fits are published, as they
+were in 0.1.1. The diagnostics still show how far each one was from a minimum.
+
 You may see NumPy or SciPy `RuntimeWarning` messages during a fit. Trial steps
 outside the valid range cause them, and `paired_example.py` silences them.
 
@@ -284,6 +380,12 @@ outside the valid range cause them, and `paired_example.py` silences them.
 - `lbfgsb_feasible` is a new marginal solver with its own failure checks.
 - The conditional fit uses a `"centred"` penalty by default. Pass
   `penalty_form="ridge"` to follow the penalty in the MATLAB Newton-Raphson code.
+- The conditional likelihood uses the scale `sigma * x**beta`, as in the covXtreme user
+  guide. The MATLAB likelihood function uses `sigma * x**(2*beta)`, although its gradient
+  does not. Pass `scale_convention="legacy_doubled"` to follow it.
+- Newton-Raphson for the conditional fit checks each step and the final gradient. The
+  MATLAB code stops on the size of a damped step.
+  `ht_solver_options=HTSolverConfig.legacy_v011()` follows that.
 - Only Laplace margins and the HTDns contour are ported, for one covariate and one
   associated variable.
 - Random number streams differ, so the same seed does not give the same numbers.
