@@ -11,12 +11,12 @@ direction sector or by month, and the associated wave period.
 This is an alpha release. The distribution is named `py-covx` and the import name
 is `py_covx`.
 
-See [LICENSE](https://github.com/alexeagray/py-covx/blob/v0.1.1/LICENSE) for the Apache License, Version 2.0, and
-[NOTICE.md](https://github.com/alexeagray/py-covx/blob/v0.1.1/NOTICE.md) for covXtreme attribution and the
-[additional terms for the Set2 colours](https://github.com/alexeagray/py-covx/blob/v0.1.1/LICENSE-ColorBrewer.txt).
+See [LICENSE](https://github.com/alexeagray/py-covx/blob/v0.1.2/LICENSE) for the Apache License, Version 2.0, and
+[NOTICE.md](https://github.com/alexeagray/py-covx/blob/v0.1.2/NOTICE.md) for covXtreme attribution and the
+[additional terms for the Set2 colours](https://github.com/alexeagray/py-covx/blob/v0.1.2/LICENSE-ColorBrewer.txt).
 
 [Install](#install) | [Five-minute introduction](#five-minute-introduction) |
-[Worked examples](https://github.com/alexeagray/py-covx/blob/v0.1.1/examples/README.md) | [Limits](#scope-and-limits) |
+[Worked examples](https://github.com/alexeagray/py-covx/blob/v0.1.2/examples/README.md) | [Limits](#scope-and-limits) |
 [Citation](#citation) | [Changelog](#changelog)
 
 ## Install
@@ -105,7 +105,7 @@ from py_covx import save_outputs
 save_outputs(model, "results", bin_labels=model.bin_labels)
 ```
 
-The worked examples in [examples/README.md](https://github.com/alexeagray/py-covx/blob/v0.1.1/examples/README.md) cover directional
+The worked examples in [examples/README.md](https://github.com/alexeagray/py-covx/blob/v0.1.2/examples/README.md) cover directional
 and seasonal extremes, then Hs with associated Tp and a contour. That page also
 sets out the units, conventions and defaults.
 
@@ -118,12 +118,12 @@ variable.
 associated variable are not ported.
 - There is no command line, run engine or design tool.
 - Some defaults differ from covXtreme. See "Differences from MATLAB covXtreme" in
-[examples/README.md](https://github.com/alexeagray/py-covx/blob/v0.1.1/examples/README.md#differences-from-matlab-covxtreme).
+[examples/README.md](https://github.com/alexeagray/py-covx/blob/v0.1.2/examples/README.md#differences-from-matlab-covxtreme).
 - Conditional fits from 0.1.1 have three known faults. Read "Conditional results from
-0.1.1" in [examples/README.md](https://github.com/alexeagray/py-covx/blob/main/examples/README.md#conditional-results-from-011) before you
+0.1.1" in [examples/README.md](https://github.com/alexeagray/py-covx/blob/v0.1.2/examples/README.md#conditional-results-from-011) before you
 reuse them.
 - Results depend on your data, thresholds and bins. Read "Engineering use" in
-[examples/README.md](https://github.com/alexeagray/py-covx/blob/v0.1.1/examples/README.md#engineering-use) before you rely on one.
+[examples/README.md](https://github.com/alexeagray/py-covx/blob/v0.1.2/examples/README.md#engineering-use) before you rely on one.
 
 ### Reference results
 
@@ -153,7 +153,7 @@ If you use the method, cite the covXtreme paper:
 > 106035. [https://doi.org/10.1016/j.envsoft.2024.106035](https://doi.org/10.1016/j.envsoft.2024.106035)
 
 For the conditional model, also cite Heffernan and Tawn (2004), listed in
-[NOTICE.md](https://github.com/alexeagray/py-covx/blob/v0.1.1/NOTICE.md). Give the py-covx version as well. This port is not a
+[NOTICE.md](https://github.com/alexeagray/py-covx/blob/v0.1.2/NOTICE.md). Give the py-covx version as well. This port is not a
 product of the covXtreme authors or of Shell, and they do not endorse it.
 
 ## Acknowledgment
@@ -163,7 +163,7 @@ This product includes color specifications and designs developed by Cynthia Brew
 
 ## Changelog
 
-### Unreleased
+### 0.1.2
 
 - **Changed results:** the conditional likelihood now uses the scale
 `sigma * x**beta` throughout, matching the residuals, simulation and contours. 0.1.1
